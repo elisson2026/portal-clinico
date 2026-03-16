@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Portal Clínico Inteligente</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<style>
+
+:root{
+--sidebar:250px;
+}
+
+body{
+font-family:Segoe UI;
+background:#f4f6f9;
+display:none;
+}
+
+#sidebar{
+width:var(--sidebar);
+height:100vh;
+position:fixed;
+background:#1a1d20;
+color:white;
+}
+
+#sidebar .nav-link{
+color:#adb5bd;
+margin:5px 15px;
+cursor:pointer;
+}
+
+#sidebar .nav-link.active{
+background:#333;
+color:white;
+}
+
+#content{
+margin-left:var(--sidebar);
+padding:30px;
+}
+
+.card{
+border:none;
+border-radius:10px;
+box-shadow:0 3px 10px rgba(0,0,0,0.05);
+margin-bottom:20px;
+}
+
+.header{
+font-weight:bold;
+margin-bottom:20px;
+border-bottom:2px solid #eee;
+padding-bottom:10px;
+}
+
+</style>
+
+</head>
+
+<body id="mainBody">
+
+<div class="d-flex">
+
+<nav id="sidebar">
+
+<div class="p-4 text-center">
+<h5>Portal Clínico - Sirlei</h5>
+<small>Monitoramento</small>
+</div>
+
+<ul class="nav flex-column">
+
+<li><a class="nav-link active" onclick="showTab('home',this)">📊 Visão Geral</a></li>
+<li><a class="nav-link" onclick="showTab('tratamento',this)">💊 Tratamento</a></li>
+<li><a class="nav-link" onclick="showTab('analise',this)">📈 Análise Integrada</a></li>
+<li><a class="nav-link" onclick="showTab('sintomas',this)">📝 Sintomas</a></li>
+<li><a class="nav-link" onclick="showTab('pulmao',this)">🌳 Cenário Pulmonar</a></li>
+
+</ul>
+
+</nav>
+
+<main id="content" class="w-100">
+
+<div id="section-home" class="content-section">
+
+<h4 class="header">Painel Geral</h4>
+
+<div class="row">
+
+<div class="col-md-3">
+<div class="card p-3 text-center">
+<small>Status doença</small>
+<h5 class="text-danger">Atividade</h5>
+</div>
+</div>
+
+<div class="col-md-3">
+<div class="card p-3 text-center">
+<small>DLCO</small>
+<h5>59%</h5>
+</div>
+</div>
+
+<div class="col-md-3">
+<div class="card p-3 text-center">
+<small>Glicose</small>
+<h5>88 mg/dL</h5>
+</div>
+</div>
+
+</div>
+
+</div>
+
+<div id="section-tratamento" class="content-section d-none">
+
+<h4 class="header">Controle de Tratamento</h4>
+
+<div class="card p-4">
+<h6>Dose atual Prednisona</h6>
+<h3 id="doseAtual" class="text-danger"></h3>
+</div>
+
+<div class="card p-4">
+<h6>Gráfico desmame Prednisona</h6>
+<canvas id="chartPrednisona"></canvas>
+</div>
+
+</div>
+
+<div id="section-analise" class="content-section d-none">
+
+<h4 class="header">Análise Integrada</h4>
+
+<div class="card p-4">
+<h6>Prednisona × CPK × VHS</h6>
+<canvas id="chartIntegrado"></canvas>
+</div>
+
+</div>
+
+<div id="section-sintomas" class="content-section d-none">
+
+<h4 class="header">Registro de Sintomas</h4>
+
+<div class="card p-4">
+
+<input id="dorLombar" type="number" class="form-control mb-2" placeholder="Dor Lombar (0-10)">
+<input id="dorEdemas" type="number" class="form-control mb-2" placeholder="Dor Edemas (0-10)">
+<input id="inchaco" type="number" class="form-control mb-2" placeholder="Inchaço (0-10)">
+
+<button class="btn btn-primary" onclick="salvarSintomas()">Salvar</button>
+
+</div>
+
+<div class="card p-4">
+<h6>Histórico</h6>
+<div id="listaSintomas"></div>
+</div>
+
+<div class="card p-4">
+<h6>Evolução dos Sintomas</h6>
+<canvas id="graficoSintomas"></canvas>
+</div>
+
+</div>
+
+<div id="section-pulmao" class="content-section d-none">
+
+<h4 class="header">Tratamento Pulmonar</h4>
+
+<div class="card p-4">
+
+<h6>Provas de Função Pulmonar</h6>
+
+<a href="Prova_Função_Pulmonar_2023.pdf" target="_blank" class="btn btn-primary mb-2">
+Abrir Prova Função Pulmonar 2023
+</a>
+
+<a href="Prova_Função_Pulmonar_2026.pdf" target="_blank" class="btn btn-primary">
+Abrir Prova Função Pulmonar 2026
+</a>
+
+</div>
+
+<div class="card p-4">
+
+<h6>Evolução da Função Pulmonar</h6>
+
+<canvas id="graficoPulmao"></canvas>
+
+</div>
+
+</div>
+
+</main>
+
+</div>
+
+<script>
+
+Chart.register(ChartDataLabels)
+
+const SENHA="2026"
+
+window.onload=function(){
+
+if(prompt("Acesso restrito")==SENHA){
+
+document.getElementById("mainBody").style.display="block"
+
+renderizarGraficos()
+calcularPrednisona()
+carregarSintomas()
+graficoPulmao()
+
+}else{
+
+location.reload()
+
+}
+
+}
+
+function showTab(tab,el){
+
+document.querySelectorAll(".content-section")
+.forEach(s=>s.classList.add("d-none"))
+
+document.getElementById("section-"+tab)
+.classList.remove("d-none")
+
+document.querySelectorAll(".nav-link")
+.forEach(l=>l.classList.remove("active"))
+
+el.classList.add("active")
+
+}
+
+function calcularPrednisona(){
+
+let hoje=new Date()
+let dose=0
+
+if(hoje>=new Date("2026-03-09") && hoje<=new Date("2026-03-22")) dose=60
+else if(hoje>=new Date("2026-03-23") && hoje<=new Date("2026-03-29")) dose=40
+else if(hoje>=new Date("2026-03-30") && hoje<=new Date("2026-04-05")) dose=20
+else if(hoje>=new Date("2026-04-06")) dose=10
+
+document.getElementById("doseAtual").innerHTML=dose+" mg"
+
+}
+
+function configGrafico(data){
+
+return{
+
+plugins:{
+datalabels:{
+anchor:'end',
+align:'top',
+font:{weight:'bold'}
+}
+}
+
+}
+
+}
+
+function renderizarGraficos(){
+
+new Chart(document.getElementById("chartPrednisona"),{
+
+type:"line",
+
+data:{
+labels:["09/03","23/03","30/03","06/04"],
+datasets:[{
+label:"Prednisona mg",
+data:[60,40,20,10]
+}]
+},
+
+options:configGrafico()
+
+})
+
+new Chart(document.getElementById("chartIntegrado"),{
+
+type:"line",
+
+data:{
+labels:["Jul","Fev","Mar","Abr"],
+datasets:[
+{label:"CPK",data:[40,97,110,70]},
+{label:"VHS",data:[40,95,100,60]},
+{label:"Prednisona",data:[0,0,60,20]}
+]
+},
+
+options:configGrafico()
+
+})
+
+}
+
+function salvarSintomas(){
+
+let registro={
+data:new Date().toLocaleDateString(),
+dorLombar:document.getElementById("dorLombar").value,
+dorEdemas:document.getElementById("dorEdemas").value,
+inchaco:document.getElementById("inchaco").value
+}
+
+let lista=JSON.parse(localStorage.getItem("sintomas")||"[]")
+
+lista.push(registro)
+
+localStorage.setItem("sintomas",JSON.stringify(lista))
+
+carregarSintomas()
+
+}
+
+function carregarSintomas(){
+
+let lista=JSON.parse(localStorage.getItem("sintomas")||"[]")
+
+let html=""
+let datas=[]
+let lombar=[]
+let edema=[]
+let inchaco=[]
+
+lista.forEach(r=>{
+
+html+=`
+<p>
+<strong>${r.data}</strong><br>
+Dor Lombar: ${r.dorLombar}<br>
+Dor Edemas: ${r.dorEdemas}<br>
+Inchaço: ${r.inchaco}
+</p>
+`
+
+datas.push(r.data)
+lombar.push(Number(r.dorLombar)||0)
+edema.push(Number(r.dorEdemas)||0)
+inchaco.push(Number(r.inchaco)||0)
+
+})
+
+document.getElementById("listaSintomas").innerHTML=html
+
+new Chart(document.getElementById("graficoSintomas"),{
+
+type:"line",
+
+data:{
+labels:datas,
+datasets:[
+{label:"Dor Lombar",data:lombar},
+{label:"Dor Edemas",data:edema},
+{label:"Inchaço",data:inchaco}
+]
+},
+
+options:configGrafico()
+
+})
+
+}
+
+function graficoPulmao(){
+
+new Chart(document.getElementById("graficoPulmao"),{
+
+type:"line",
+
+data:{
+labels:["Jan/2023","Fev/2026"],
+datasets:[
+{label:"DLCO %",data:[49,59]},
+{label:"CVF %",data:[0,0]},
+{label:"VEF1 %",data:[0,0]}
+]
+},
+
+options:configGrafico()
+
+})
+
+}
+
+</script>
+
+</body>
+</html>
